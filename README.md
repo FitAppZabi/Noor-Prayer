@@ -50,9 +50,11 @@ step (store pack in `play-launch/`).
   (EN/UR/HI/AR templates), speaking the prayer **name and its time**
   (e.g. «مغرب کی نماز کا وقت ہو گیا ہے، وقت ہے 5 بج کر 32 منٹ»), fired once
   per prayer per day from the same tick that drives the countdown. Found
-  near the top of **Settings** ("Voice announcement at prayer time") with a
-  **Test voice** button, plus an honest note that background alerts come
-  with the Android app.
+  in **Settings**, in its own "Voice announcement at prayer time" section
+  below Prayer Notifications, with a **Test voice** button that shows the
+  spoken sentence on screen (and a clear "voice unavailable" message
+  instead of ever failing silently), plus an honest note that background
+  alerts come with the Android app.
 - **Languages**: English, اردو, हिन्दी, العربية — full UI translation
   (128 keys per language, parity-checked) with RTL layouts for Urdu/Arabic.
 - **Themes**: premium dark-green (#0B3D2E) + gold identity, with a clean
@@ -100,7 +102,7 @@ QA-REPORT.md          latest QA results and honest limitations
 ```bash
 python3 -m http.server 8000 --directory ~/workspace/noor-prayer
 # open http://localhost:8000
-node qa/check.js   # 133 automated checks
+node qa/check.js   # 134 automated checks
 ```
 
 ## Known limitations (honest)

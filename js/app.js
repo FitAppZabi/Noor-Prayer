@@ -32,7 +32,7 @@
     var C = window.PrayerCalc;
     return {
       METHODS: C.METHODS,
-      METHOD_ORDER: ['MWL', 'ISNA', 'EGYPT', 'MAKKAH', 'KARACHI', 'DIYANET', 'MOON'],
+      METHOD_ORDER: ['UAE', 'MAKKAH', 'KARACHI', 'MWL', 'ISNA', 'EGYPT', 'DIYANET', 'QATAR', 'KUWAIT', 'SINGAPORE', 'JAKIM', 'KEMENAG', 'MOON'],
       qiblaBearing: C.qiblaBearing,
       getTimes: function (y, m, d, lat, lng, tz, method, asr) {
         return C.compute({
@@ -125,8 +125,46 @@
   function zeroAdjust() { return { fajr: 0, sunrise: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 }; }
   function zeroNotif() { return { fajr: false, sunrise: false, dhuhr: false, asr: false, maghrib: false, isha: false }; }
 
+  /* Official calculation convention per built-in city: [method, asrFactor],
+     parallel to CITIES (same index). null = keep the generic MWL default.
+     Applied when the user picks the city (and via TZ_CALC for GPS), so a
+     Dubai user gets the UAE official times instead of generic MWL. */
+  var CITY_CALC = [
+    ['MAKKAH', 1], ['MAKKAH', 1], ['MAKKAH', 1], ['MAKKAH', 1],   // Makkah, Madinah, Jeddah, Riyadh
+    ['UAE', 1], ['UAE', 1], ['UAE', 1],                            // Dubai, Abu Dhabi, Sharjah
+    ['QATAR', 1],                                                  // Doha
+    ['KUWAIT', 1],                                                 // Kuwait City
+    null, null,                                                    // Muscat, Manama (no clear single convention)
+    ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], // Karachi..Peshawar
+    ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], ['KARACHI', 2], // Delhi..Chennai
+    ['KARACHI', 2],                                                // Dhaka
+    ['KARACHI', 2],                                                // Colombo
+    ['KARACHI', 2],                                                // Kabul
+    null, null, null, null,                                        // Tehran, Baghdad, Jerusalem, Amman
+    ['EGYPT', 1],                                                  // Cairo
+    ['DIYANET', 2], ['DIYANET', 2],                                // Istanbul, Ankara (Diyanet Asr is Hanafi)
+    ['KEMENAG', 1],                                                // Jakarta
+    ['JAKIM', 1],                                                  // Kuala Lumpur
+    ['SINGAPORE', 1],                                              // Singapore
+    null, null, null,                                              // London, Paris, Berlin
+    ['ISNA', 1], ['ISNA', 1], ['ISNA', 1], ['ISNA', 1], ['ISNA', 1], // Toronto..Los Angeles
+    null, null, null, null                                         // Sydney, Melbourne, Auckland, Cape Town
+  ];
+  /* Same idea keyed by IANA timezone, for GPS (custom) locations. */
+  var TZ_CALC = {
+    'Asia/Dubai': ['UAE', 1], 'Asia/Riyadh': ['MAKKAH', 1], 'Asia/Qatar': ['QATAR', 1],
+    'Asia/Kuwait': ['KUWAIT', 1], 'Asia/Karachi': ['KARACHI', 2], 'Asia/Kolkata': ['KARACHI', 2],
+    'Asia/Dhaka': ['KARACHI', 2], 'Asia/Colombo': ['KARACHI', 2], 'Asia/Kabul': ['KARACHI', 2],
+    'Africa/Cairo': ['EGYPT', 1], 'Europe/Istanbul': ['DIYANET', 2],
+    'Asia/Jakarta': ['KEMENAG', 1], 'Asia/Kuala_Lumpur': ['JAKIM', 1], 'Asia/Singapore': ['SINGAPORE', 1]
+  };
+  function applyCalc(calc) {
+    if (!calc) return;
+    settings.method = calc[0]; settings.asr = calc[1];
+  }
+
   var settings = {
-    method: 'MWL', asr: 1, cityIndex: 4, custom: null,
+    method: 'UAE', asr: 1, cityIndex: 4, custom: null,
     lang: 'en', theme: 'light', hijriAdj: 0,
     adjust: zeroAdjust(), notif: zeroNotif(), adhan: false, voice: false
   };
@@ -149,6 +187,25 @@
     if (!localStorage.getItem(LS_THEME_MIGRATED)) {
       if (settings.theme !== 'light') { settings.theme = 'light'; saveSettings(); }
       localStorage.setItem(LS_THEME_MIGRATED, '1');
+    }
+  } catch (e) { /* ignore */ }
+
+  /* One-time calculation migration (accuracy fix, 2026-12-03): installs made
+     before the regional-methods release carry the old factory default
+     method 'MWL' everywhere — for Dubai that meant Isha ~5 minutes early
+     and Dhuhr/Maghrib ~3 minutes early versus the UAE official timetable.
+     If the stored method is still that untouched default, switch to the
+     official convention for the user's current city (or GPS timezone).
+     A method the user deliberately picked (anything but 'MWL') is kept. */
+  var LS_CALC_MIGRATED = 'noor-calc-migrated-v5';
+  try {
+    if (!localStorage.getItem(LS_CALC_MIGRATED)) {
+      if (settings.method === 'MWL') {
+        if (settings.custom && settings.custom.tz) applyCalc(TZ_CALC[settings.custom.tz]);
+        else applyCalc(CITY_CALC[settings.cityIndex]);
+        saveSettings();
+      }
+      localStorage.setItem(LS_CALC_MIGRATED, '1');
     }
   } catch (e) { /* ignore */ }
 
@@ -401,10 +458,29 @@
       return true;
     } catch (e) { return false; }
   }
-  function announcePrayer(key) {
+  /* Spoken form of a time (minutes since midnight) in the app's language:
+     Urdu/Hindi use the natural "X baj kar Y minute" phrasing, Arabic uses
+     its locale format, English the standard "5:27 PM". */
+  function spokenTime(mins) {
+    if (mins === null || mins === undefined || isNaN(mins)) return '';
+    var total = Math.round(mins);
+    var h24 = Math.floor(total / 60) % 24, mm = total % 60;
+    var h12 = h24 % 12; if (h12 === 0) h12 = 12;
+    if (settings.lang === 'ur') return h12 + ' بج کر ' + mm + ' منٹ';
+    if (settings.lang === 'hi') return h12 + ' बजकर ' + mm + ' मिनट';
+    if (settings.lang === 'ar') {
+      try {
+        return new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true })
+          .format(new Date(Date.UTC(2000, 0, 1, h24, mm)));
+      } catch (e) { /* fall through */ }
+    }
+    return PC.formatTime(mins);
+  }
+  function announcePrayer(key, mins) {
     var tpl = t('voiceTemplate');
     if (typeof tpl !== 'string') return false;
-    return speak(tpl.replace('{prayer}', prayerName(key)));
+    if (mins === undefined && state.todayTimes) mins = state.todayTimes[key];
+    return speak(tpl.replace('{prayer}', prayerName(key)).replace('{time}', spokenTime(mins)));
   }
   /* Fires once per prayer per day while the app is open (see tick). */
   function checkVoiceAnnouncements(nowMin) {
@@ -416,7 +492,7 @@
       if (voiceFired[stamp]) return;
       if (nowMin >= tmins && nowMin - tmins < 2) {
         voiceFired[stamp] = true;
-        announcePrayer(key);
+        announcePrayer(key, tmins);
       }
     });
   }
@@ -472,19 +548,61 @@
       $('statHeading').textContent = '—';
     }
   }
+  /* Compass heading extraction.
+     The old code listened only to the plain `deviceorientation` event and
+     treated its alpha as a north-referenced heading. On Android that event
+     is usually RELATIVE (alpha is measured from wherever the phone happened
+     to point when the sensor started), so the compass could be off by any
+     amount — the "broken compass" the owner reported. Now:
+       - iOS: webkitCompassHeading (true-north heading) is used as-is.
+       - Android/others: only ABSOLUTE samples are accepted — from the
+         `deviceorientationabsolute` event, or a `deviceorientation` sample
+         flagged absolute === true. Relative samples are ignored.
+       - Alpha-derived headings get screen-orientation compensation.
+       - Accepted headings are smoothed on the unit circle (no jitter, no
+         359°→0° spin), and a watchdog falls back to the honest static
+         bearing message when no absolute heading ever arrives. */
+  var smoothX = null, smoothY = null;
+  function screenOrientAngle() {
+    var a = 0;
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') a = window.screen.orientation.angle;
+    else if (typeof window.orientation === 'number') a = window.orientation;
+    return ((a % 360) + 360) % 360;
+  }
+  function extractHeading(e, isAbsoluteEvent) {
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+      return e.webkitCompassHeading;   // iOS: degrees clockwise from true north
+    }
+    if (e.alpha === null || e.alpha === undefined || isNaN(e.alpha)) return null;
+    if (!isAbsoluteEvent && e.absolute !== true) return null;  // relative sample: not north-referenced
+    return ((360 - e.alpha) + screenOrientAngle()) % 360;
+  }
   function onOrientation(e) {
-    var heading = null;
-    if (typeof e.webkitCompassHeading === 'number') heading = e.webkitCompassHeading;
-    else if (e.alpha !== null) heading = (360 - e.alpha) % 360;
-    if (heading === null || isNaN(heading)) return;
-    lastHeading = heading;
-    positionKaaba(heading);
-    updateCompassNote(heading);
+    var heading = extractHeading(e, e.type === 'deviceorientationabsolute');
+    if (heading === null) return;
+    var rad = heading * Math.PI / 180;
+    if (smoothX === null) { smoothX = Math.cos(rad); smoothY = Math.sin(rad); }
+    else {
+      smoothX = smoothX * 0.75 + Math.cos(rad) * 0.25;
+      smoothY = smoothY * 0.75 + Math.sin(rad) * 0.25;
+    }
+    var smoothed = ((Math.atan2(smoothY, smoothX) * 180 / Math.PI) + 360) % 360;
+    if (lastHeading !== null && Math.abs(((smoothed - lastHeading + 540) % 360) - 180) > 179.7) return; // sub-0.3° jitter: skip redraw
+    lastHeading = smoothed;
+    positionKaaba(smoothed);
+    updateCompassNote(smoothed);
   }
   function enableCompass() {
     function start() {
+      window.addEventListener('deviceorientationabsolute', onOrientation, true);
       window.addEventListener('deviceorientation', onOrientation, true);
       compassOn = true; $('compassBtn').classList.add('hidden'); updateCompassNote();
+      // Watchdog: if no absolute heading arrives (no magnetometer, desktop,
+      // or a browser that only serves relative samples), say so honestly
+      // instead of leaving a live-looking but meaningless compass.
+      setTimeout(function () {
+        if (compassOn && lastHeading === null) $('compassNote').textContent = t('compassNoSensor');
+      }, 3000);
     }
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       DeviceOrientationEvent.requestPermission().then(function (res) {
@@ -865,7 +983,11 @@
   }
   function setCityFromSelect(sel) {
     var idx = parseInt(sel.value, 10);
-    if (!isNaN(idx)) { settings.cityIndex = idx; settings.custom = null; saveSettings(); renderTimes(); syncControls(); }
+    if (!isNaN(idx)) {
+      settings.cityIndex = idx; settings.custom = null;
+      applyCalc(CITY_CALC[idx]);   // official method + Asr for this city, where one exists
+      saveSettings(); renderTimes(); syncControls();
+    }
   }
   function wireSegmented(wrap, fn) {
     wrap.querySelectorAll('button').forEach(function (b) {
@@ -964,7 +1086,7 @@
     });
     $('voiceTest').addEventListener('click', function () {
       if (!('speechSynthesis' in window)) { $('voiceStatus').textContent = t('voiceUnsupported'); return; }
-      announcePrayer(state.nextKey || 'maghrib');
+      announcePrayer(state.nextKey || 'maghrib', state.nextMins);
     });
 
     $('geoBtn').addEventListener('click', function () {
@@ -977,7 +1099,8 @@
           lat: pos.coords.latitude, lng: pos.coords.longitude,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', manual: false
         };
-        saveSettings(); status.textContent = t('geoOk'); renderTimes();
+        applyCalc(TZ_CALC[settings.custom.tz]);   // regional official method where the timezone identifies one
+        saveSettings(); status.textContent = t('geoOk'); renderTimes(); syncControls();
       }, function () { status.textContent = t('geoFail'); }, { timeout: 12000, maximumAge: 600000 });
     });
 

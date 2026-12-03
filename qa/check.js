@@ -178,6 +178,7 @@ for (const id of ['view-namaz', 'namazList', 'namazSteps', 'rakahRow', 'verseAr'
   ok(html.indexOf('id="' + id + '"') !== -1, 'index.html has #' + id);
 }
 ok(appSrc.indexOf("'namaz', 'ask', 'calendar'") !== -1, 'app.js VIEWS registers the ask view');
+ok(appSrc.indexOf("LS_THEME_MIGRATED = 'noor-theme-migrated-v2'") !== -1 && appSrc.indexOf("settings.theme = 'light'") !== -1, 'app.js has the one-time theme migration forcing the white/green default');
 ok(html.indexOf('data-view="ask"') !== -1, 'Bottom nav has the Ask tab');
 
 /* ============ 7b. Ask (AI Q&A) — honesty & guardrails ============ */
@@ -211,7 +212,7 @@ for (const icon of manifest.icons) {
   ok(isPng && w === want && h === want, 'Icon ' + icon.src + ' is a valid ' + icon.sizes + ' PNG', 'actual ' + w + 'x' + h);
 }
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-ok(sw.indexOf("var CACHE = 'noor-v3'") !== -1, 'Service worker cache is noor-v3');
+ok(sw.indexOf("var CACHE = 'noor-v4'") !== -1, 'Service worker cache is noor-v4');
 const assetList = sw.match(/var ASSETS = \[([\s\S]*?)\];/)[1];
 const assets = [...assetList.matchAll(/'([^']+)'/g)].map(m => m[1]);
 let assetsOk = true;

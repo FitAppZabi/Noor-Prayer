@@ -139,6 +139,19 @@
     }
   } catch (e) { /* fresh start */ }
 
+  /* One-time theme migration (owner's order, 2026-12-03): the app used to
+     default to the dark theme, so installed copies may carry a stored
+     theme:'dark' that overrides the new white/green default. Force 'light'
+     exactly once; after this migration a deliberate Dark choice made in
+     Settings is respected (the flag prevents re-forcing). */
+  var LS_THEME_MIGRATED = 'noor-theme-migrated-v2';
+  try {
+    if (!localStorage.getItem(LS_THEME_MIGRATED)) {
+      if (settings.theme !== 'light') { settings.theme = 'light'; saveSettings(); }
+      localStorage.setItem(LS_THEME_MIGRATED, '1');
+    }
+  } catch (e) { /* ignore */ }
+
   function saveSettings() { try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch (e) {} }
 
   function todayKey() {

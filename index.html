@@ -292,6 +292,16 @@
           </div>
         </div>
 
+        <div class="field"><span data-i18n="voiceAnnounce">Voice announcement at prayer time</span>
+          <label class="switch-row">
+            <span data-i18n="voiceAnnounce">Voice announcement at prayer time</span>
+            <input type="checkbox" id="voiceToggle">
+          </label>
+          <button id="voiceTest" class="btn btn-gold" type="button" data-i18n="voiceTest">Test voice</button>
+          <p class="tz-note" id="voiceStatus"></p>
+          <p class="tz-note" data-i18n="voiceNote">Voice announcements work while the app is open on the web. Reliable background alerts come with the Android app.</p>
+        </div>
+
         <label class="field"><span data-i18n="method">Calculation method</span><select id="methodSelect2"></select></label>
         <div class="field"><span data-i18n="asr">Asr calculation</span>
           <div class="segmented" id="asrSegmented2">
@@ -322,16 +332,6 @@
           </label>
           <p class="tz-note" id="notifStatus"></p>
           <p class="tz-note" data-i18n="notifTrouble">Missing alerts? On many phones, battery savers stop background timers in the browser. Installing the app (PWA) helps, and the Android version of this app delivers alerts reliably in the background.</p>
-        </div>
-
-        <div class="field"><span data-i18n="voiceAnnounce">Voice announcement at prayer time</span>
-          <label class="switch-row">
-            <span data-i18n="voiceAnnounce">Voice announcement at prayer time</span>
-            <input type="checkbox" id="voiceToggle">
-          </label>
-          <button id="voiceTest" class="btn btn-gold" type="button" data-i18n="voiceTest">Test voice</button>
-          <p class="tz-note" id="voiceStatus"></p>
-          <p class="tz-note" data-i18n="voiceNote">Voice announcements work while the app is open on the web. Reliable background alerts come with the Android app.</p>
         </div>
 
         <button class="btn btn-gold premium-entry" data-goto="premium" type="button">

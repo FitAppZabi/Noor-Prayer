@@ -184,6 +184,8 @@ ok(appSrc.indexOf('speechSynthesis') !== -1 && appSrc.indexOf('voiceTemplate') !
 ok(appSrc.indexOf('checkVoiceAnnouncements') !== -1 && appSrc.indexOf('voiceFired') !== -1, 'Voice fires from the per-second tick with a once-per-prayer-per-day guard');
 ok(appSrc.indexOf('function spokenTime') !== -1 && appSrc.indexOf('بج کر') !== -1 && appSrc.indexOf('announcePrayer(key, tmins)') !== -1,
    'Voice announcement speaks prayer name + time (spokenTime, incl. Urdu "baj kar" phrasing)');
+ok(appSrc.indexOf('u.onerror') !== -1 && appSrc.indexOf('function buildAnnouncement') !== -1 && appSrc.indexOf("'🔊 ' + text") !== -1,
+   'Test voice can never fail silently: status line shows the spoken text, utterance onerror surfaces "voice unavailable"');
 ok(appSrc.indexOf("deviceorientationabsolute") !== -1 && appSrc.indexOf('e.absolute') !== -1 && appSrc.indexOf('smoothX') !== -1,
    'Compass uses absolute orientation events, rejects relative samples, and smooths the heading');
 ok(appSrc.indexOf("LS_CALC_MIGRATED = 'noor-calc-migrated-v5'") !== -1 && appSrc.indexOf('CITY_CALC') !== -1,

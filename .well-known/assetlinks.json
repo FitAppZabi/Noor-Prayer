@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zabiullahapps.noorprayer",
+      "sha256_cert_fingerprints": [
+        "EF:63:A0:53:F1:A3:09:1B:2B:D9:BE:E0:17:7D:F2:6A:44:39:89:39:AC:BA:A5:BF:F1:DC:E3:E5:74:C2:4F:E8"
+      ]
+    }
+  }
+]

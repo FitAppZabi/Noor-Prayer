@@ -425,3 +425,42 @@ html[dir="rtl"] .stat-chip span { letter-spacing: 0; }
 
 /* ---------- ad slot (invisible until a publisher ID is configured) ---------- */
 .ad-slot { margin-top: 16px; min-height: 0; }
+
+/* ---------- ask (AI Q&A) ---------- */
+.ask-card input[type="password"], .ask-card input[type="text"] {
+  width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--input); color: var(--text); font-size: .98rem; font-family: var(--sans);
+}
+.ask-getkey { margin-top: 12px; font-size: .9rem; }
+.ask-getkey a { color: var(--gold-soft); font-weight: 600; }
+#askKeyRemove { margin-top: 10px; }
+.ask-messages {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 46vh; overflow-y: auto; margin-top: 14px; padding: 2px;
+}
+.ask-messages:empty { display: none; }
+.ask-msg {
+  max-width: 88%; padding: 11px 14px; border-radius: 14px;
+  font-size: .94rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+}
+.ask-msg.user {
+  align-self: flex-end; background: linear-gradient(160deg, #e6c65c, var(--gold));
+  color: #231a02; border-bottom-right-radius: 4px;
+}
+html[dir="rtl"] .ask-msg.user { border-bottom-right-radius: 14px; border-bottom-left-radius: 4px; }
+.ask-msg.ai {
+  align-self: flex-start; background: var(--input);
+  border: 1px solid var(--line); color: var(--text); border-bottom-left-radius: 4px;
+}
+html[dir="rtl"] .ask-msg.ai { border-bottom-left-radius: 14px; border-bottom-right-radius: 4px; }
+.ask-typing { color: var(--muted); font-size: .88rem; margin-top: 10px; font-style: italic; }
+.ask-error { color: var(--danger); font-size: .88rem; line-height: 1.5; margin-top: 10px; }
+.ask-error:empty { display: none; }
+.ask-form { display: flex; gap: 10px; margin-top: 14px; align-items: stretch; }
+.ask-form input { flex: 1; min-width: 0; }
+.ask-form .btn { width: auto; flex: none; padding: 12px 20px; }
+.ask-form .btn[disabled], .ask-form input[disabled] { opacity: .55; cursor: default; }
+.ask-disclaimer {
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .83rem; line-height: 1.55;
+}

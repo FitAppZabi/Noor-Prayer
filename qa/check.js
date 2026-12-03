@@ -131,6 +131,10 @@ for (const lang of ['en', 'ur', 'hi', 'ar']) {
   const tpl = I.I18N.TRANSLATIONS[lang].voiceTemplate;
   ok(typeof tpl === 'string' && tpl.indexOf('{prayer}') !== -1, 'Voice template present for "' + lang + '"', tpl);
   ok(I.I18N.TRANSLATIONS[lang].dir === (lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'), 'Direction for "' + lang + '" is ' + I.I18N.TRANSLATIONS[lang].dir);
+  const dis = I.I18N.TRANSLATIONS[lang].askDisclaimer;
+  ok(typeof dis === 'string' && dis.length > 10, 'Ask disclaimer present for "' + lang + '"', dis);
+  ok(typeof I.I18N.TRANSLATIONS[lang].navAsk === 'string' && typeof I.I18N.TRANSLATIONS[lang].askSend === 'string',
+     'Ask UI strings present for "' + lang + '"');
 }
 
 /* ============ 6. Favourites persistence logic ============ */
@@ -166,12 +170,32 @@ ok(appSrc.indexOf('checkVoiceAnnouncements') !== -1 && appSrc.indexOf('voiceFire
 ok(/adsenseClientId: ''/.test(appSrc), 'CONFIG.adsenseClientId is empty — ad slots stay invisible (no fake ads)');
 ok(appSrc.indexOf("monthlyPrice: '$—'") !== -1, 'Premium prices are config placeholders, no checkout code');
 ok(!/buy|checkout|stripe|paypal/i.test(appSrc.replace(/no checkout exists[\s\S]{0,60}/, '')), 'No payment/checkout code anywhere in app.js');
-for (const f of ['js/praytimes.js', 'js/i18n.js', 'js/i18n-extra.js', 'js/duas.js', 'js/verses.js', 'js/namaz.js', 'js/app.js']) {
+for (const f of ['js/praytimes.js', 'js/i18n.js', 'js/i18n-extra.js', 'js/duas.js', 'js/verses.js', 'js/namaz.js', 'js/ask.js', 'js/app.js']) {
   ok(html.indexOf(f) !== -1, 'index.html loads ' + f);
 }
-for (const id of ['view-namaz', 'namazList', 'namazSteps', 'rakahRow', 'verseAr', 'hijriGrid', 'statDirection', 'rotatePill', 'premiumMonthly']) {
+for (const id of ['view-namaz', 'namazList', 'namazSteps', 'rakahRow', 'verseAr', 'hijriGrid', 'statDirection', 'rotatePill', 'premiumMonthly',
+                  'view-ask', 'askNoKey', 'askKeyInput', 'askKeySave', 'askChatWrap', 'askStarters', 'askMessages', 'askTyping', 'askForm', 'askInput', 'askSend', 'askDisclaimer']) {
   ok(html.indexOf('id="' + id + '"') !== -1, 'index.html has #' + id);
 }
+ok(appSrc.indexOf("'namaz', 'ask', 'calendar'") !== -1, 'app.js VIEWS registers the ask view');
+ok(html.indexOf('data-view="ask"') !== -1, 'Bottom nav has the Ask tab');
+
+/* ============ 7b. Ask (AI Q&A) — honesty & guardrails ============ */
+console.log('\n[7b] Ask AI — key handling, guardrails, starters');
+const askSrc = fs.readFileSync(path.join(ROOT, 'js/ask.js'), 'utf8');
+ok(askSrc.indexOf('generativelanguage.googleapis.com') !== -1, 'ask.js calls the Gemini API endpoint (DesiCal pattern)');
+ok(askSrc.indexOf("'noor-gemini-key'") !== -1, 'ask.js stores the user key only under noor-gemini-key (localStorage, on-device)');
+ok(!/AIza[0-9A-Za-z_-]{20,}/.test(askSrc), 'ask.js contains NO hardcoded API key');
+const A = loadJs('js/ask.js');
+for (const lang of ['en', 'ur', 'hi', 'ar']) {
+  const st = A.NoorAskData.STARTERS[lang];
+  ok(Array.isArray(st) && st.length >= 3 && st.every(s => typeof s === 'string' && s.length > 3),
+     'Starter questions present for "' + lang + '" (' + (st ? st.length : 0) + ')');
+}
+const SP = A.NoorAskData.SYSTEM_PROMPT;
+ok(/do not know/i.test(SP) && /qualified local scholar/i.test(SP) && /not a mufti/i.test(SP),
+   'System prompt carries the guardrails (no invented verses/hadith, scholar referral, not a mufti)');
+ok(/authentic/i.test(SP) && /reference/i.test(SP), 'System prompt requires references only for confident, authentic quotes');
 
 /* ============ 8. PWA: manifest, icons, service worker ============ */
 console.log('\n[8] PWA manifest / icons / service worker');
@@ -187,7 +211,7 @@ for (const icon of manifest.icons) {
   ok(isPng && w === want && h === want, 'Icon ' + icon.src + ' is a valid ' + icon.sizes + ' PNG', 'actual ' + w + 'x' + h);
 }
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-ok(sw.indexOf("var CACHE = 'noor-v2'") !== -1, 'Service worker cache is noor-v2');
+ok(sw.indexOf("var CACHE = 'noor-v3'") !== -1, 'Service worker cache is noor-v3');
 const assetList = sw.match(/var ASSETS = \[([\s\S]*?)\];/)[1];
 const assets = [...assetList.matchAll(/'([^']+)'/g)].map(m => m[1]);
 let assetsOk = true;

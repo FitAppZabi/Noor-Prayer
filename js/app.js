@@ -5,8 +5,11 @@
  * (js/i18n.js) are reused unchanged; this file adds the verse of
  * the day, favourite duas (stars), the Namaz Guide, a Hijri month
  * grid, voice announcements (Web Speech API), an honest ad-slot
- * component and a Premium screen. No network calls. Times are
- * computed locally; everything works offline after first load.
+ * component and a Premium screen. Times are computed locally and
+ * everything works offline after first load — the only network
+ * call in the app is the optional Ask view (js/ask.js), which
+ * talks to Google Gemini only when the user has saved their own
+ * API key and asks a question.
  */
 (function () {
   'use strict';
@@ -884,7 +887,7 @@
   }
 
   /* ---------------- Navigation ---------------- */
-  var VIEWS = ['times', 'qibla', 'tasbih', 'duas', 'namaz', 'calendar', 'settings', 'premium'];
+  var VIEWS = ['times', 'qibla', 'tasbih', 'duas', 'namaz', 'ask', 'calendar', 'settings', 'premium'];
   function showView(name) {
     currentView = name;
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
@@ -892,6 +895,7 @@
       b.classList.toggle('active', b.getAttribute('data-view') === name);
     });
     if (name === 'calendar') renderMonth();
+    if (name === 'ask' && window.NoorAsk) window.NoorAsk.render();
     if (name === 'qibla') updateCompassNote(lastHeading);
     window.scrollTo(0, 0);
   }
@@ -900,6 +904,7 @@
   function init() {
     applyTheme(); applyI18n(); syncControls(); renderTimes(); renderTasbih();
     renderDuaCats(); renderDuas(); renderNamaz(); renderPremium(); initAds();
+    if (window.NoorAsk) window.NoorAsk.init({ t: t, lang: function () { return settings.lang; } });
     tickCountdown();
     setInterval(tickCountdown, 1000);
     setInterval(function () { if (state.loc) renderTimes(); }, 30000);
@@ -931,6 +936,7 @@
     $('langSelect').addEventListener('change', function () {
       settings.lang = this.value; saveSettings();
       applyI18n(); syncControls(); renderTimes(); renderDuaCats(); renderDuas(); renderNamaz();
+      if (window.NoorAsk) window.NoorAsk.render();
     });
 
     $('hijriMinus').addEventListener('click', function () { settings.hijriAdj = Math.max(-3, settings.hijriAdj - 1); saveSettings(); buildAdjGrid(); renderTimes(); });

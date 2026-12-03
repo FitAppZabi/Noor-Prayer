@@ -57,7 +57,19 @@
     MAKKAH:  { label: 'Umm Al-Qura — Makkah',             fajr: 18.5, isha: { minutes: 90 } },
     KARACHI: { label: 'Univ. of Islamic Sciences, Karachi', fajr: 18, isha: 18 },
     DIYANET: { label: 'Diyanet — Turkey',                 fajr: 18,   isha: 17 },
-    MOON:    { label: 'Moonsighting Committee',           fajr: 18,   isha: 18 }
+    MOON:    { label: 'Moonsighting Committee',           fajr: 18,   isha: 18 },
+    /* UAE official convention (General Authority of Islamic Affairs &
+       Endowments): Fajr and Isha at 18.2°, plus the UAE's published minute
+       adjustments (sunrise −3, Dhuhr/Asr/Maghrib +3). Fitted against the
+       GAIAE-based Dubai timetable, 2026-12-03 → 2027-01-01: max |Δ| 1 min,
+       mean Δ ≈ 0.0 on every prayer (see QA-REPORT.md). */
+    UAE:     { label: 'UAE — Official (GAIAE)',           fajr: 18.2, isha: 18.2,
+               tune: { sunrise: -3, dhuhr: 3, asr: 3, maghrib: 3 } },
+    QATAR:   { label: 'Qatar — Official',                 fajr: 18,   isha: { minutes: 90 } },
+    KUWAIT:  { label: 'Kuwait — Official',                fajr: 18,   isha: 17.5 },
+    SINGAPORE: { label: 'Singapore — MUIS',               fajr: 20,   isha: 18 },
+    JAKIM:   { label: 'Malaysia — JAKIM',                 fajr: 20,   isha: 18 },
+    KEMENAG: { label: 'Indonesia — Kemenag',              fajr: 20,   isha: 18 }
   };
 
   /* ---------------- Core computation ---------------- */
@@ -139,10 +151,12 @@
       times.isha = times.maghrib + nightPortion(method.isha, night);
     }
 
-    // Convert solar (UTC-referenced) hours to local clock hours.
+    // Convert solar (UTC-referenced) hours to local clock hours, then apply
+    // the method's official minute adjustments (tune), if it defines any.
+    var tune = method.tune || {};
     var out = {};
     for (var key in times) {
-      out[key] = isNaN(times[key]) ? null : fixHour(times[key] + tz - lng / 15) * 60;
+      out[key] = isNaN(times[key]) ? null : fixHour(times[key] + tz - lng / 15) * 60 + (tune[key] || 0);
     }
     return out;
   }

@@ -442,21 +442,31 @@
   }
 
   /* ---------------- Voice announcements (Web Speech API) ---------------- */
-  function speak(text) {
-    if (!('speechSynthesis' in window)) return false;
+  function setVoiceStatus(txt) {
+    var el = $('voiceStatus');
+    if (el) el.textContent = txt;
+  }
+  /* Speaks text; NEVER fails silently — any error (no voices, synthesis
+     error, exception) is routed to onFail so the UI can show the
+     "voice unavailable" status instead of silence. */
+  function speak(text, onFail) {
+    if (!('speechSynthesis' in window)) { if (onFail) onFail(); return false; }
     try {
+      var synth = window.speechSynthesis;
       var u = new SpeechSynthesisUtterance(text);
       var loc = locale();
       u.lang = loc;
       var prefix = loc.split('-')[0];
-      var voices = window.speechSynthesis.getVoices() || [];
+      var voices = synth.getVoices() || [];
       for (var i = 0; i < voices.length; i++) {
         if (voices[i].lang && voices[i].lang.toLowerCase().indexOf(prefix) === 0) { u.voice = voices[i]; break; }
       }
       u.rate = 0.95;
-      window.speechSynthesis.speak(u);
+      u.onerror = function () { if (onFail) onFail(); };
+      synth.cancel();   // clear any stuck queue before speaking
+      synth.speak(u);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { if (onFail) onFail(); return false; }
   }
   /* Spoken form of a time (minutes since midnight) in the app's language:
      Urdu/Hindi use the natural "X baj kar Y minute" phrasing, Arabic uses
@@ -476,11 +486,16 @@
     }
     return PC.formatTime(mins);
   }
-  function announcePrayer(key, mins) {
+  function buildAnnouncement(key, mins) {
     var tpl = t('voiceTemplate');
-    if (typeof tpl !== 'string') return false;
+    if (typeof tpl !== 'string') return '';
     if (mins === undefined && state.todayTimes) mins = state.todayTimes[key];
-    return speak(tpl.replace('{prayer}', prayerName(key)).replace('{time}', spokenTime(mins)));
+    return tpl.replace('{prayer}', prayerName(key)).replace('{time}', spokenTime(mins));
+  }
+  function announcePrayer(key, mins) {
+    var text = buildAnnouncement(key, mins);
+    if (!text) return false;
+    return speak(text, function () { setVoiceStatus(t('voiceUnsupported')); });
   }
   /* Fires once per prayer per day while the app is open (see tick). */
   function checkVoiceAnnouncements(nowMin) {
@@ -1085,8 +1100,15 @@
       } else { $('voiceStatus').textContent = ''; }
     });
     $('voiceTest').addEventListener('click', function () {
-      if (!('speechSynthesis' in window)) { $('voiceStatus').textContent = t('voiceUnsupported'); return; }
-      announcePrayer(state.nextKey || 'maghrib', state.nextMins);
+      if (!('speechSynthesis' in window)) { setVoiceStatus(t('voiceUnsupported')); return; }
+      // Visible feedback first: show exactly what is being spoken, so a
+      // silent device/browser can never look like a dead button. If speech
+      // then errors, speak()'s onFail swaps in the "unavailable" message.
+      var text = buildAnnouncement(state.nextKey || 'maghrib', state.nextMins);
+      setVoiceStatus('🔊 ' + text);
+      if (!speak(text, function () { setVoiceStatus(t('voiceUnsupported')); })) {
+        setVoiceStatus(t('voiceUnsupported'));
+      }
     });
 
     $('geoBtn').addEventListener('click', function () {

@@ -1,7 +1,7 @@
 # Noor Prayer — QA Report
 
 **Latest run: 2026-12-03 (accuracy release, cache noor-v5) · Runner: `node qa/check.js` (Node v24, no dependencies)**
-**Result: 133 passed, 0 failed** (exit code 0). HTTP smoke test: every asset
+**Result: 134 passed, 0 failed** (exit code 0). HTTP smoke test: every asset
 served 200 from a local static server. Live at
 https://fitappzabi.github.io/Noor-Prayer/ (GitHub Pages, repo
 github.com/FitAppZabi/Noor-Prayer).
@@ -85,10 +85,19 @@ github.com/FitAppZabi/Noor-Prayer).
   Islamabad/Dubai territory.)
 
 ### Voice announcements (owner: "I have not seen the sound option")
-- The feature existed (Settings toggle + Test voice) but sat near the
-  **bottom** of Settings. It is now the **third block** in Settings, right
-  under Language/Theme: **Settings tab → "Voice announcement at prayer
-  time" → switch on → "Test voice" button** to hear it immediately.
+- The feature is in **Settings**, in its own clearly labelled section
+  **"Voice announcement at prayer time"** directly below the Prayer
+  Notifications section: **Settings tab → scroll to "Voice announcement at
+  prayer time" → switch on → "Test voice" button**. A live test of the
+  previous build confirmed the toggle is visible there (Urdu label renders
+  correctly) and its state persists — placement unchanged.
+- **Silent-failure defect found by live test and fixed:** pressing
+  "Test voice" in a browser with no usable voices produced no sound and
+  *no feedback at all*. Now the Test button immediately shows the exact
+  sentence being spoken in the status line ("🔊 …"), `speak()` cancels any
+  stuck queue before speaking, and any synthesis error (`utterance.onerror`,
+  exception, or missing `speechSynthesis`) swaps the status line to the
+  localized "voice unavailable" message. It can no longer fail silently.
 - Announcements now speak the prayer **name and its time** in the app's
   language, e.g. Urdu «مغرب کی نماز کا وقت ہو گیا ہے، وقت ہے 5 بج کر 32 منٹ»,
   English "It is time for Maghrib prayer. The time is 5:32 PM." Templates

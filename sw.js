@@ -1,5 +1,5 @@
 /* Noor Prayer — simple offline cache for the app shell. */
-var CACHE = 'noor-v6';
+var CACHE = 'noor-v7';
 var ASSETS = [
   './',
   './index.html',

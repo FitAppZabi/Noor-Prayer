@@ -529,8 +529,12 @@
     if (qiblaBearing === null) return;
     var face = $('compass').querySelector('.compass-face');
     face.style.transform = 'rotate(' + (-heading) + 'deg)';
-    var rel = ((qiblaBearing - heading) % 360 + 360) % 360;
-    var rad = (rel - 90) * Math.PI / 180;
+    /* The marker sits INSIDE the rotating face, so it must be placed at the
+       fixed Qibla bearing on the dial — the face rotation already accounts
+       for the heading. Placing it at (bearing - heading) instead counted
+       the heading twice: the marker drifted at double rate as the phone
+       turned, so the compass pointed wrong except when facing north. */
+    var rad = (qiblaBearing - 90) * Math.PI / 180;
     var marker = $('kaabaMarker');
     marker.style.left = (50 + Math.cos(rad) * 36) + '%';
     marker.style.top = (50 + Math.sin(rad) * 36) + '%';

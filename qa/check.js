@@ -32,12 +32,24 @@ function compute(y, m, d, lat, lng, tz, method, asr) {
   return PC.compute({ year: y, month: m, day: d, lat, lng, tzOffset: PC.tzOffsetHours(y, m, d, tz), method, asrFactor: asr });
 }
 const CASES = [
-  { name: 'Dubai (MWL, Shafi‘i)', args: [2026, 12, 3, 25.2048, 55.2708, 'Asia/Dubai', 'MWL', 1], tol: 10,
-    exp: { fajr: mins(5, 30), sunrise: mins(6, 49), dhuhr: mins(12, 4), asr: mins(15, 10), maghrib: mins(17, 31), isha: mins(18, 49) } },
-  { name: 'Karachi (Karachi method, Hanafi)', args: [2026, 12, 3, 24.8608, 67.0011, 'Asia/Karachi', 'KARACHI', 2], tol: 10,
-    exp: { fajr: mins(5, 37), sunrise: mins(6, 58), dhuhr: mins(12, 22), asr: mins(16, 3), maghrib: mins(17, 37), isha: mins(18, 58) } },
-  { name: 'London (MWL, Shafi‘i)', args: [2026, 12, 3, 51.5074, -0.1278, 'Europe/London', 'MWL', 1], tol: 12,
-    exp: { fajr: mins(5, 52), sunrise: mins(7, 45), dhuhr: mins(11, 52), asr: mins(13, 45), maghrib: mins(15, 55), isha: mins(17, 47) } }
+  // Dubai expectations = the UAE official (GAIAE) timetable for the app's own
+  // coordinates, 2026-12-03 (prayertime.info "Dubai method" table, linked to
+  // awqaf.gov.ae; corroborated by azkar.me / gccguide / hijridates).
+  { name: 'Dubai (UAE official, Shafi‘i)', args: [2026, 12, 3, 25.2048, 55.2708, 'Asia/Dubai', 'UAE', 1], tol: 1,
+    exp: { fajr: mins(5, 27), sunrise: mins(6, 46), dhuhr: mins(12, 12), asr: mins(15, 11), maghrib: mins(17, 32), isha: mins(18, 50) } },
+  { name: 'Dubai (UAE official) 2026-12-15', args: [2026, 12, 15, 25.2048, 55.2708, 'Asia/Dubai', 'UAE', 1], tol: 1,
+    exp: { fajr: mins(5, 34), sunrise: mins(6, 53), dhuhr: mins(12, 17), asr: mins(15, 15), maghrib: mins(17, 34), isha: mins(18, 54) } },
+  { name: 'Dubai (UAE official) 2027-01-01', args: [2027, 1, 1, 25.2048, 55.2708, 'Asia/Dubai', 'UAE', 1], tol: 1,
+    exp: { fajr: mins(5, 42), sunrise: mins(7, 1), dhuhr: mins(12, 25), asr: mins(15, 24), maghrib: mins(17, 43), isha: mins(19, 3) } },
+  // Karachi expectations = published Karachi-method/Hanafi timetable, 2026-12-03
+  // (prayertime.info Karachi table; prayertime.online and miqatlive agree).
+  { name: 'Karachi (Karachi method, Hanafi)', args: [2026, 12, 3, 24.8608, 67.0011, 'Asia/Karachi', 'KARACHI', 2], tol: 1,
+    exp: { fajr: mins(5, 40), sunrise: mins(7, 1), dhuhr: mins(12, 22), asr: mins(16, 6), maghrib: mins(17, 42), isha: mins(19, 3) } },
+  // London has no single official timetable; expectations are the values an
+  // independent NOAA solar calculation produces for MWL/Shafi'i (engine math
+  // cross-check, tolerance 2 min for the coarse NOAA approximation).
+  { name: 'London (MWL, Shafi‘i) vs NOAA calc', args: [2026, 12, 3, 51.5074, -0.1278, 'Europe/London', 'MWL', 1], tol: 2,
+    exp: { fajr: mins(5, 44), sunrise: mins(7, 46), dhuhr: mins(11, 51), asr: mins(13, 37), maghrib: mins(15, 55), isha: mins(17, 50) } }
 ];
 const ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 for (const c of CASES) {
@@ -57,6 +69,8 @@ const qbDubai = PC.qiblaBearing(25.2048, 55.2708);
 ok(Math.abs(qbDubai - 258.2) <= 2, 'Qibla from Dubai ≈ 258°', qbDubai.toFixed(1) + '°');
 const qbLondon = PC.qiblaBearing(51.5074, -0.1278);
 ok(Math.abs(qbLondon - 119.0) <= 2, 'Qibla from London ≈ 119°', qbLondon.toFixed(1) + '°');
+const qbKarachi = PC.qiblaBearing(24.8608, 67.0011);
+ok(Math.abs(qbKarachi - 267.7) <= 0.5, 'Qibla from Karachi ≈ 267.7°', qbKarachi.toFixed(1) + '°');
 // High-latitude summer does not crash (fallback path)
 const hl = compute(2026, 6, 21, 65.0, 25.5, 'Europe/Helsinki', 'MWL', 1);
 ok(hl.fajr !== null && hl.isha !== null, 'High-latitude (65°N, solstice) Fajr/Isha defined via fallback', 'fajr ' + fmt(hl.fajr) + ', isha ' + fmt(hl.isha));
@@ -129,7 +143,8 @@ for (const lang of ['ur', 'hi', 'ar']) {
 }
 for (const lang of ['en', 'ur', 'hi', 'ar']) {
   const tpl = I.I18N.TRANSLATIONS[lang].voiceTemplate;
-  ok(typeof tpl === 'string' && tpl.indexOf('{prayer}') !== -1, 'Voice template present for "' + lang + '"', tpl);
+  ok(typeof tpl === 'string' && tpl.indexOf('{prayer}') !== -1 && tpl.indexOf('{time}') !== -1,
+     'Voice template has {prayer} and {time} for "' + lang + '"', tpl);
   ok(I.I18N.TRANSLATIONS[lang].dir === (lang === 'ur' || lang === 'ar' ? 'rtl' : 'ltr'), 'Direction for "' + lang + '" is ' + I.I18N.TRANSLATIONS[lang].dir);
   const dis = I.I18N.TRANSLATIONS[lang].askDisclaimer;
   ok(typeof dis === 'string' && dis.length > 10, 'Ask disclaimer present for "' + lang + '"', dis);
@@ -167,6 +182,19 @@ ok(html.indexOf('id="voiceToggle"') !== -1, 'Settings contains the voice announc
 ok(html.indexOf('id="voiceTest"') !== -1, 'Settings contains the Test voice button (#voiceTest)');
 ok(appSrc.indexOf('speechSynthesis') !== -1 && appSrc.indexOf('voiceTemplate') !== -1, 'app.js uses speechSynthesis with the localized voiceTemplate');
 ok(appSrc.indexOf('checkVoiceAnnouncements') !== -1 && appSrc.indexOf('voiceFired') !== -1, 'Voice fires from the per-second tick with a once-per-prayer-per-day guard');
+ok(appSrc.indexOf('function spokenTime') !== -1 && appSrc.indexOf('بج کر') !== -1 && appSrc.indexOf('announcePrayer(key, tmins)') !== -1,
+   'Voice announcement speaks prayer name + time (spokenTime, incl. Urdu "baj kar" phrasing)');
+ok(appSrc.indexOf("deviceorientationabsolute") !== -1 && appSrc.indexOf('e.absolute') !== -1 && appSrc.indexOf('smoothX') !== -1,
+   'Compass uses absolute orientation events, rejects relative samples, and smooths the heading');
+ok(appSrc.indexOf("LS_CALC_MIGRATED = 'noor-calc-migrated-v5'") !== -1 && appSrc.indexOf('CITY_CALC') !== -1,
+   'app.js has the one-time regional-calculation migration + per-city official methods');
+(function () {
+  const citiesBlock = appSrc.match(/var CITIES = \[([\s\S]*?)\];/)[1];
+  const calcBlock = appSrc.match(/var CITY_CALC = \[([\s\S]*?)\];/)[1];
+  const nCities = (citiesBlock.match(/\['/g) || []).length;
+  const nCalc = (calcBlock.match(/\]|null/g) || []).length;
+  ok(nCities === nCalc && nCities === 46, 'CITY_CALC aligns 1:1 with CITIES (' + nCities + ' cities, ' + nCalc + ' entries)');
+})();
 ok(/adsenseClientId: ''/.test(appSrc), 'CONFIG.adsenseClientId is empty — ad slots stay invisible (no fake ads)');
 ok(appSrc.indexOf("monthlyPrice: '$—'") !== -1, 'Premium prices are config placeholders, no checkout code');
 ok(!/buy|checkout|stripe|paypal/i.test(appSrc.replace(/no checkout exists[\s\S]{0,60}/, '')), 'No payment/checkout code anywhere in app.js');
@@ -212,7 +240,7 @@ for (const icon of manifest.icons) {
   ok(isPng && w === want && h === want, 'Icon ' + icon.src + ' is a valid ' + icon.sizes + ' PNG', 'actual ' + w + 'x' + h);
 }
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-ok(sw.indexOf("var CACHE = 'noor-v4'") !== -1, 'Service worker cache is noor-v4');
+ok(sw.indexOf("var CACHE = 'noor-v5'") !== -1, 'Service worker cache is noor-v5');
 const assetList = sw.match(/var ASSETS = \[([\s\S]*?)\];/)[1];
 const assets = [...assetList.matchAll(/'([^']+)'/g)].map(m => m[1]);
 let assetsOk = true;

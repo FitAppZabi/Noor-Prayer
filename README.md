@@ -5,23 +5,30 @@ proven on-device prayer-time engine and sourced duas library, upgraded with a
 verse of the day, favourite duas, a step-by-step **Namaz Guide**, a Hijri month
 grid, and **voice announcements** at prayer time.
 
-**Status: built and QA-passed, but NOT published.** Going live (GitHub Pages /
-Play Store) needs the owner's separate approval.
+**Status: LIVE** at https://fitappzabi.github.io/Noor-Prayer/ (GitHub Pages,
+repo github.com/FitAppZabi/Noor-Prayer). Play Store release is a separate
+step (store pack in `play-launch/`).
 
 ## Features
 
-- **Prayer times** computed entirely on-device (no network): 7 calculation
-  methods (MWL, ISNA, Egypt, Umm Al-Qura, Karachi, Diyanet, Moonsighting),
-  Hanafi / Shafi‘i Asr, per-prayer ±60-minute adjustments, high-latitude
-  fallback. GPS geolocation with permission handling, or a built-in list of
-  46 cities with IANA timezones.
+- **Prayer times** computed entirely on-device (no network): 13 calculation
+  methods (MWL, ISNA, Egypt, Umm Al-Qura, Karachi, Diyanet, Moonsighting,
+  plus official regional conventions — UAE/GAIAE, Qatar, Kuwait, Singapore
+  MUIS, Malaysia JAKIM, Indonesia Kemenag), Hanafi / Shafi‘i Asr,
+  per-prayer ±60-minute adjustments, high-latitude fallback. Picking a
+  built-in city (or a GPS fix) automatically applies that region's official
+  method + Asr school; the UAE method reproduces the official GAIAE Dubai
+  timetable within 1 minute across a 30-day check. GPS geolocation with
+  permission handling, or a built-in list of 46 cities with IANA timezones.
 - **Home**: Hijri + Gregorian date, next-prayer live countdown, today's six
   times, method chip, daily reminder, and a rotating **verse of the day**
   (10 sourced Quran verses, stored locally in `js/verses.js`).
 - **Qibla compass**: exact bearing, gold-trim compass with Kaaba marker,
-  live `deviceorientation` heading (with the iOS permission button), a
+  live heading from `deviceorientationabsolute` / absolute samples only
+  (relative samples are rejected — they are not north-referenced), circular
+  smoothing, screen-orientation compensation, the iOS permission button, a
   "rotate the phone X°" pill, direction/heading/coordinates stat chips, and
-  an honest static fallback when no sensor is available.
+  an honest static fallback when no absolute heading is available.
 - **Duas library**: the 22 sourced duas from Prayer Times Companion
   (Arabic, transliteration, EN/UR/HI, source reference, repeat counts),
   categories + search, and **favourite stars** persisted in localStorage
@@ -40,10 +47,12 @@ Play Store) needs the owner's separate approval.
   (best-effort on web), optional adhan-style wording.
 - **Voice announcements**: optional spoken announcement when a prayer time
   arrives while the app is open — Web Speech API, in the app's language
-  (EN/UR/HI/AR templates), fired once per prayer per day from the same
-  tick that drives the countdown. Includes a **Test voice** button in
-  Settings and an honest note that background alerts come with the
-  Android app.
+  (EN/UR/HI/AR templates), speaking the prayer **name and its time**
+  (e.g. «مغرب کی نماز کا وقت ہو گیا ہے، وقت ہے 5 بج کر 32 منٹ»), fired once
+  per prayer per day from the same tick that drives the countdown. Found
+  near the top of **Settings** ("Voice announcement at prayer time") with a
+  **Test voice** button, plus an honest note that background alerts come
+  with the Android app.
 - **Languages**: English, اردو, हिन्दी, العربية — full UI translation
   (128 keys per language, parity-checked) with RTL layouts for Urdu/Arabic.
 - **Themes**: premium dark-green (#0B3D2E) + gold identity, with a clean
@@ -80,7 +89,7 @@ js/duas.js            22 sourced duas (reused verbatim)
 js/verses.js          verse of the day set + daily reminders
 js/namaz.js           Namaz Guide data (recitations, steps, rak‘ahs)
 js/app.js             application logic + CONFIG (ads/premium placeholders)
-manifest.json, sw.js  PWA manifest + offline service worker (noor-v1)
+manifest.json, sw.js  PWA manifest + offline service worker (noor-v5)
 icons/                generated green/gold crescent icons (192/512/maskable)
 qa/check.js           automated self-check — run: node qa/check.js
 QA-REPORT.md          latest QA results and honest limitations
@@ -91,7 +100,7 @@ QA-REPORT.md          latest QA results and honest limitations
 ```bash
 python3 -m http.server 8000 --directory ~/workspace/noor-prayer
 # open http://localhost:8000
-node qa/check.js   # 81 automated checks
+node qa/check.js   # 133 automated checks
 ```
 
 ## Known limitations (honest)

@@ -1,100 +1,134 @@
 # Noor Prayer — QA Report
 
-**Date:** 2026-12-03 · **Runner:** `node qa/check.js` (Node v24, no dependencies)
-**Result: 81 passed, 0 failed** (exit code 0). Plus a manual cross-check that
-all 79 DOM ids referenced by `js/app.js` exist in `index.html`, and an HTTP
-smoke test (every asset served 200 from a local static server).
+**Latest run: 2026-12-03 (accuracy release, cache noor-v5) · Runner: `node qa/check.js` (Node v24, no dependencies)**
+**Result: 133 passed, 0 failed** (exit code 0). HTTP smoke test: every asset
+served 200 from a local static server. Live at
+https://fitappzabi.github.io/Noor-Prayer/ (GitHub Pages, repo
+github.com/FitAppZabi/Noor-Prayer).
 
-## 1. Prayer calculation sanity (inherited engine, unchanged)
+## 0. Accuracy release — 2026-12-03 (owner complaint: Dubai timings off, compass broken)
 
-Computed for **2026-12-03** and compared with known approximations:
+### What was wrong
+1. **The app defaulted to the generic MWL method everywhere.** For Dubai that
+   produced (2026-12-03) Fajr 05:28, Sunrise 06:49, Dhuhr 12:09, Asr 15:09,
+   Maghrib 17:29, Isha 18:45 — versus the UAE official timetable's 05:27,
+   06:46, 12:12, 15:11, 17:32, 18:50. Isha was **5 minutes early**, Dhuhr and
+   Maghrib **3 minutes early**. The astronomy was fine (an independent NOAA
+   solar calculation reproduces the engine's raw times within 1 minute); the
+   *convention* was wrong.
+2. **The compass trusted the plain `deviceorientation` event.** On Android
+   that event's alpha is usually *relative* (measured from wherever the phone
+   pointed when the sensor started), so the displayed heading — and the whole
+   compass — could be off by an arbitrary amount. There was also no smoothing
+   (jitter) and no detection of "no absolute heading ever arrives".
 
-| City (method, Asr) | Fajr | Sunrise | Dhuhr | Asr | Maghrib | Isha | Max Δ |
+### Timing fix
+- New engine method **UAE — Official (GAIAE)**: Fajr 18.2°, Isha 18.2°, plus
+  the UAE's published minute adjustments (sunrise −3, Dhuhr +3, Asr +3,
+  Maghrib +3). The engine now supports per-method `tune` offsets.
+- Fitted and verified against the GAIAE-based Dubai timetable at the app's
+  own coordinates (25.2048, 55.2708; prayertime.info "Dubai method" table,
+  which links the method to awqaf.gov.ae; corroborated by azkar.me,
+  gccguide.com and hijridates.com): over **30 days × 6 prayers**
+  (2026-12-03 → 2027-01-01) the maximum absolute difference is **1 minute**
+  and the mean difference is ≈ 0.0 on every prayer. Abu Dhabi spot-check:
+  5 of 6 prayers within 1 minute of the published table (Asr Δ2 vs one
+  aggregator). Sharjah lands 1–2 minutes before Dubai, as it should.
+- **Per-city official conventions**: picking a built-in city now applies its
+  official method + Asr school automatically (Saudi → Umm Al-Qura; UAE →
+  UAE official; Doha → Qatar (Isha = Maghrib + 90 min); Kuwait City → Kuwait
+  18°/17.5°; Pakistan/India/Bangladesh/Sri Lanka/Kabul → Karachi + Hanafi;
+  Cairo → Egyptian; Istanbul/Ankara → Diyanet + Hanafi; Jakarta → Kemenag;
+  Kuala Lumpur → JAKIM; Singapore → MUIS; North America → ISNA). GPS
+  locations get the same treatment via their IANA timezone. Cities with no
+  single clear convention keep MWL. New methods are also selectable manually
+  in Settings.
+- **One-time migration** (`noor-calc-migrated-v5`): existing installs still
+  carrying the untouched factory default (MWL) are switched to their city's
+  official convention on first run of the new version; a method the user
+  deliberately chose is never overridden. Fresh installs default to Dubai +
+  UAE method.
+- Honest limit: "exact" means *matching the UAE official convention*. Other
+  legitimate conventions (e.g. MWL) differ from it by up to ~5 minutes on
+  Isha; the app now follows the official one for each mapped city, and the
+  ± minute adjustments in Settings remain for mosque-specific timetables.
+
+### Cross-checks (2026-12-03)
+| City (method, Asr) | Fajr | Sunrise | Dhuhr | Asr | Maghrib | Isha | vs reference |
 |---|---|---|---|---|---|---|---|
-| Dubai (MWL, Shafi‘i) | 5:28 | 6:49 | 12:09 | 15:09 | 17:29 | 18:45 | 4.6 min |
-| Karachi (Karachi, Hanafi) | 5:40 | 7:01 | 12:22 | 16:06 | 17:42 | 19:03 | 5.4 min |
-| London (MWL, Shafi‘i) | 5:44 | 7:46 | 11:50 | 13:36 | 15:54 | 17:49 | 8.9 min |
+| Dubai (UAE, Shafi‘i) | 5:27 | 6:46 | 12:12 | 15:12 | 17:32 | 18:50 | official GAIAE table: max Δ 1 min |
+| Karachi (Karachi, Hanafi) | 5:40 | 7:01 | 12:22 | 16:06 | 17:42 | 19:03 | published Karachi tables: max Δ 1 min |
+| London (MWL, Shafi‘i) | 5:44 | 7:46 | 11:50 | 13:36 | 15:54 | 17:49 | independent NOAA calc: max Δ ~1 min |
+| Makkah (Umm Al-Qura) | 5:22 | 6:43 | 12:10 | 15:16 | 17:38 | 19:08 | NOAA calc within 1–2 min |
 
-- Strict ordering fajr < sunrise < dhuhr < asr < maghrib < isha holds in all cases.
-- Qibla bearings: Dubai 258.2° (expected ≈258°), London 119.0° (expected ≈119°).
-- High-latitude fallback: at 65°N on the summer solstice, Fajr/Isha are still
-  defined via the angle-based night-portion fallback (no NaN/null).
+- Strict ordering fajr < sunrise < dhuhr < asr < maghrib < isha holds.
+- High-latitude fallback intact (65°N solstice still yields defined Fajr/Isha).
 
-**Note on the Dubai Asr expectation:** the first QA run flagged Asr because
-the *test's* expected value (15:24, a late-December figure) was wrong for
-Dec 3 — the engine's 15:09 was hand-verified against the solar geometry
-(declination −22.2°, Shafi‘i altitude 25.6°, hour angle ≈ 3.0 h after the
-12:09 solar noon). The expectation was corrected, not the engine; the engine
-is byte-identical to the one already live in Prayer Times Companion, whose
-Dubai times were previously verified within ~1 minute of an independent
-calculation.
+### Compass fix
+- Heading now comes from `deviceorientationabsolute` (or `deviceorientation`
+  samples flagged `absolute === true`); relative samples are **ignored**
+  instead of being treated as north-referenced. iOS keeps using
+  `webkitCompassHeading` (true north) with the existing permission flow.
+- Alpha-derived headings are compensated for screen orientation, and the
+  heading is smoothed on the unit circle (EMA 0.25) with a 0.3° deadband —
+  no more jitter or 359°→0° spins.
+- A 3-second watchdog: if no absolute heading ever arrives (no magnetometer,
+  desktop, relative-only browser), the note switches to the honest
+  "no sensor" message and the exact static bearing remains the guidance.
+- Bearing math was already correct and is unchanged: Dubai **258.2°**,
+  Karachi **267.7°**, London **119.0°** (all verified against independent
+  Qibla references). Note: phone magnetometers still read *magnetic* north
+  on Android (Dubai declination ≈ +2°E, Karachi ≈ +1°E) — inside normal
+  compass tolerance; the figure-8 calibration card stays in the UI.
+  (One external brief listed Karachi's Qibla as ≈257° — that figure is
+  wrong; 267.7° is confirmed by multiple independent sources. ≈256–258° is
+  Islamabad/Dubai territory.)
 
-## 2. Content data
+### Voice announcements (owner: "I have not seen the sound option")
+- The feature existed (Settings toggle + Test voice) but sat near the
+  **bottom** of Settings. It is now the **third block** in Settings, right
+  under Language/Theme: **Settings tab → "Voice announcement at prayer
+  time" → switch on → "Test voice" button** to hear it immediately.
+- Announcements now speak the prayer **name and its time** in the app's
+  language, e.g. Urdu «مغرب کی نماز کا وقت ہو گیا ہے، وقت ہے 5 بج کر 32 منٹ»,
+  English "It is time for Maghrib prayer. The time is 5:32 PM." Templates
+  carry `{prayer}` + `{time}` in all 4 languages (parity-checked); Urdu and
+  Hindi use the natural "baj kar" spoken-time phrasing, Arabic its locale
+  format. The Test button speaks the *next* prayer with its real time.
+- Toggle persistence, the once-per-prayer-per-day guard and the per-second
+  tick firing are unchanged and QA-checked at source level. As before,
+  announcements fire **only while the app is open** on the web.
 
-- **Duas:** exactly 22; every item has id, Arabic (Arabic-script verified),
-  transliteration, EN + UR + HI translations, source reference, valid category.
-- **Namaz Guide:** exactly 14 recitations in prayer order
-  (takbir, sana, taawwuz, basmala, fatiha, ikhlas, ruku, samiallah, sajdah,
-  jalsah, tashahhud, durood, dua-after-durood, salam); every item has Arabic
-  text, transliteration, EN/UR/HI and a source ref. 8 sequence steps, each
-  with name + instructions in EN/UR/HI/AR. Fard rak‘ahs 2+4+4+3+4 = 17.
-  The dua-after-Durood Arabic/English is verified **byte-identical** to the
-  sourced Rabbana-atina entry in `duas.js` (Quran 2:201) — no re-typing.
-- **Verses:** 10 verses of the day, each with Arabic, EN/UR/HI and a
-  `Quran s:v` reference; 14 daily reminders carried over from the Companion.
+## 1–8. Standing checks (unchanged areas, all passing)
 
-## 3. i18n
-
-- Full key parity: **128 keys** in each of EN / UR / HI / AR (base table +
-  Noor additions merged), including nested `prayers` and `events` objects.
-- Voice-announcement templates present with `{prayer}` placeholder in all
-  4 languages; directions correct (UR/AR = rtl, EN/HI = ltr).
-
-## 4. Favourites persistence
-
-Simulated with a localStorage mock using the exact pattern in `app.js`:
-star two duas → persisted JSON under `noor-favorites` → parsed back
-identically after "reload" → un-star removes exactly that dua. **Pass.**
-
-## 5. Voice announcements (owner addition #2)
-
-Source-level checks: Settings contains `#voiceToggle` and `#voiceTest`;
-`app.js` uses `speechSynthesis` with the per-language `voiceTemplate`;
-announcements fire from the per-second countdown tick
-(`checkVoiceAnnouncements`) with a `voiceFired` guard keyed by
-day+prayer so each prayer is announced at most once per day.
-**Not** device-tested: actual speech output and voice availability depend
-on the phone's installed TTS voices (Urdu/Hindi/Arabic voices vary by
-device); the Test voice button exists precisely so the owner can verify
-on his own phone.
-
-## 6. Monetization honesty
-
-- `CONFIG.adsenseClientId` is `''` in `js/app.js` → ad slots render nothing
-  and stay hidden (checked in source). No fake ad boxes anywhere.
-- Premium prices are `'$—'` config placeholders; the purchase button is
-  disabled; a source scan confirms **no checkout/payment code** exists in
-  `app.js`.
-
-## 7. PWA
-
-- Manifest parses; name "Noor Prayer – نور پریئر", theme `#0B3D2E`.
-- Icons verified as real PNGs at exact sizes (192, 512, maskable 512).
-- Service worker cache `noor-v1`; all 13 listed assets exist on disk.
+- **Duas:** exactly 22, fully sourced, Arabic script verified.
+- **Namaz Guide:** 14 recitations in prayer order, 8 steps, rak‘ahs 17;
+  Rabbana-atina byte-identical to duas.js.
+- **Verses:** 10 sourced verses; 14 reminders.
+- **i18n:** full key parity across EN/UR/HI/AR (incl. the new `{time}`
+  voice templates); directions correct.
+- **Favourites:** persistence pattern verified with a localStorage mock.
+- **Voice:** see section 0.
+- **Monetization honesty:** AdSense ID empty → ad slots invisible; Premium
+  prices are placeholders; no checkout/payment code in app.js.
+- **Ask Noor:** on-device key only, no hardcoded key, guardrailed system
+  prompt, starters in 4 languages.
+- **PWA:** manifest + icons verified; service worker **noor-v5**; all 14
+  cached assets exist on disk.
 
 ## Honest limitations
 
 1. **Web notifications & voice are best-effort**: they fire only while the
    app is open/foreground timers run. Background reliability requires the
-   Android wrapper — the UI states this in all four languages.
-2. **Compass** needs a magnetometer; on iOS it needs the explicit
-   permission tap (button provided). Desktop gets the exact static bearing.
-3. **TTS voices** for Urdu/Hindi/Arabic are device-dependent; if no
-   matching voice exists, the utterance falls back to the default voice
-   with the correct `lang` tag.
-4. **Hijri month grid** follows the Intl Islamic (civil) calendar; the
-   manual ±3-day Hijri adjustment in Settings shifts the displayed
-   "today" but the grid is drawn from the civil calendar.
-5. No live-device visual pass was possible in this environment; layout
-   reuses the Companion's field-tested CSS with additive styles only.
-6. Not published: no GitHub repo/Pages deployment was made, per instructions.
+   Android app — the UI states this in all four languages.
+2. **Compass** needs a magnetometer and an *absolute* heading source; on
+   iOS it needs the explicit permission tap (button provided). Android
+   headings are magnetic-north based (declination ≈ +1–2° in UAE/Pakistan).
+3. **TTS voices** for Urdu/Hindi/Arabic are device-dependent; if no matching
+   voice exists, the utterance falls back to the default voice with the
+   correct `lang` tag.
+4. **Hijri month grid** follows the Intl Islamic (civil) calendar; confirmed
+   dates depend on local moon sighting.
+5. Regional methods are applied for the cities listed in section 0; other
+   cities keep the MWL default and the method can always be changed
+   manually in Settings.

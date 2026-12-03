@@ -124,7 +124,7 @@
 
   var settings = {
     method: 'MWL', asr: 1, cityIndex: 4, custom: null,
-    lang: 'en', theme: 'dark', hijriAdj: 0,
+    lang: 'en', theme: 'light', hijriAdj: 0,
     adjust: zeroAdjust(), notif: zeroNotif(), adhan: false, voice: false
   };
   try {

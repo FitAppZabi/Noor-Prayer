@@ -187,7 +187,7 @@ for (const icon of manifest.icons) {
   ok(isPng && w === want && h === want, 'Icon ' + icon.src + ' is a valid ' + icon.sizes + ' PNG', 'actual ' + w + 'x' + h);
 }
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-ok(sw.indexOf("var CACHE = 'noor-v1'") !== -1, 'Service worker cache is noor-v1');
+ok(sw.indexOf("var CACHE = 'noor-v2'") !== -1, 'Service worker cache is noor-v2');
 const assetList = sw.match(/var ASSETS = \[([\s\S]*?)\];/)[1];
 const assets = [...assetList.matchAll(/'([^']+)'/g)].map(m => m[1]);
 let assetsOk = true;

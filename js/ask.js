@@ -19,7 +19,7 @@
   'use strict';
 
   var LS_KEY = 'noor-gemini-key';
-  var MODEL = 'gemini-2.5-flash-lite';
+  var MODEL = 'gemini-flash-latest';
   var ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/' +
     MODEL + ':generateContent?key=';
 
